@@ -1,0 +1,124 @@
+{% extends "chat/base.html" %}
+
+{% block extra_styles %}
+<style>
+    .grid {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 20px;
+    }
+    .stack {
+        display: grid;
+        gap: 16px;
+    }
+    .panel {
+        background: #0b152d;
+        border: 1px solid rgba(255,255,255,0.04);
+        border-radius: 14px;
+        padding: 18px;
+        height: 100%;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+    }
+    .panel h2 {
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .section-note {
+        margin: 0 0 10px 0;
+    }
+    .env-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-height: 460px;
+        overflow-y: auto;
+    }
+    .env-card {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px;
+        border-radius: 10px;
+        background: linear-gradient(145deg, #16223b, #0f182d);
+        border: 1px solid rgba(255,255,255,0.04);
+        text-decoration: none;
+        color: var(--text);
+        transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    .env-card:hover { transform: translateY(-2px); border-color: var(--accent-strong); box-shadow: 0 12px 32px rgba(56,189,248,0.12); }
+    .badge {
+        background: rgba(56,189,248,0.2);
+        color: var(--accent-strong);
+        border-radius: 999px;
+        padding: 4px 10px;
+        font-size: 12px;
+        letter-spacing: 0.4px;
+    }
+    form .actions { display: flex; justify-content: flex-end; }
+    @media (max-width: 900px) {
+        .grid { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1>WebChat Control</h1>
+<p class="muted">Set your username, create an environment, then enter from the list.</p>
+{% if messages %}
+    <ul class="messages">
+        {% for message in messages %}
+            <li class="msg-{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+    </ul>
+{% endif %}
+<div class="grid">
+    <div class="stack">
+        <div class="panel">
+            <h2>1) Username</h2>
+            <p class="muted section-note">Your name for this chat session.</p>
+            <form method="post" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="set_username">
+                {{ username_form.non_field_errors }}
+                <label for="{{ username_form.username.id_for_label }}">Username</label>
+                {{ username_form.username }}
+                {{ username_form.username.errors }}
+                <div class="actions">
+                    <button type="submit">Save username</button>
+                </div>
+            </form>
+        </div>
+        <div class="panel">
+            <h2>2) Environment</h2>
+            <p class="muted section-note">Create a new environment (room) stored in SQLite.</p>
+            <form method="post" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_environment">
+                {{ environment_form.non_field_errors }}
+                <label for="{{ environment_form.name.id_for_label }}">Environment name</label>
+                {{ environment_form.name }}
+                {{ environment_form.name.errors }}
+                <div class="actions">
+                    <button type="submit">Add environment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div class="panel">
+        <h2>Environments</h2>
+        <p class="muted section-note">Click an environment to enter using the saved username.</p>
+        <div class="env-list">
+            {% for env in environments %}
+                <a class="env-card" href="{% url 'chat:room' env.name %}">
+                    <span>{{ env.name }}</span>
+                    <span class="badge">Enter</span>
+                </a>
+            {% empty %}
+                <p class="muted">No environments yet. Add one on the left.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
